@@ -27,6 +27,7 @@ Die Segmentierung soll mit getrennten physischen Ethernet-Pfaden ohne VLANs erfo
 | [HTTPS Phase 0](docs/PHASE0-HTTPS-SPLIT-DNS-SSO.md) | Aktuell bestätigter Bestand, Ressourcen und verbleibende Prüfungen vom 15. November 2026 |
 | [HTTPS-Pilot](docs/PILOT-HTTPS-SPLIT-DNS.md) | Aktivierter Caddy-/DNS-Pilot, HTTPS-Abnahme, PBS-Restore und Rückweg |
 | [Grafana-HTTPS](docs/AENDERUNG-GRAFANA-HTTPS-2026-11-15.md) | Wiederanlauf des vorhandenen Grafana, erneuertes Backend-TLS und lokale Proxyroute |
+| [Synology HTTPS & SSO](docs/AENDERUNG-SYNOLOGY-HTTPS-SSO-2026-11-15.md) | DSM 7.1.1 mit Caddy-HTTPS, Authentik-OIDC, LDAP-Outpost und Schnelldiagnose |
 
 Die fünf projektspezifischen Skills liegen in `.agents/skills/`. Diese Ablage
 entspricht dem von der [offiziellen OpenAI-Dokumentation beschriebenen Aufbau](https://developers.openai.com/blog/skills-agents-sdk).

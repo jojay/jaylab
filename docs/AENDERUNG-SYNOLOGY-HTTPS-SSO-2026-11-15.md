@@ -263,3 +263,132 @@ Ein DSM-Login wurde nicht ausgeführt.
 
 Rückweg: Provider 4 per API-PATCH auf `sub_mode: user_username` setzen; die
 übrigen Provider-Felder unverändert lassen.
+
+## LDAP-Outpost für DSM 7.1.1 am 28. November 2026
+
+Anlaß: Die Prüfung vom 28. November 2026 bestätigte über die Authentik-Logs, daß
+die Synology DS116 (DSM 7.1.1-42962 Update 9) den OIDC-Handshake mit
+`jaylab-synology` (`/.well-known/openid-configuration`, `/authorize/`,
+`/token/`, `/jwks/`, `/userinfo/`) vollständig mit HTTP 200 abschließt, jedoch
+mangels lokaler OIDC-Kontozuordnung in DSM 7.1.1 (erst ab DSM 7.2) ein
+funktionierendes LDAP-Verzeichnis benötigt.
+
+Sicherung vorab auf VM 132 (`192.168.10.19`):
+- Native PostgreSQL-Sicherung über `jaylab-authentik-backup.service` erzeugt
+  (`/opt/jaylab-authentik/backups/native-20261128T185405Z.dump`).
+- `/opt/jaylab-authentik/compose.yml` als `compose.yml.bak-20261128` gesichert.
+
+Authentik-Konfiguration (über `.local/changes/2026-11-28-synology-ldap/setup-authentik-ldap.ps1`):
+- Rolle `jaylab-synology-ldap-search-role` und Gruppe
+  `jaylab-synology-ldap-search` (kein Superuser).
+- Dienstkonto `synology-ldap-bind` (`service_account`), Kennwort ohne
+  Semikolon ausschließlich DPAPI-gesichert unter
+  `.local/access/authentik/synology-ldap-bind.clixml`.
+- LDAP-Provider `jaylab-synology-ldap` (PK 6): `base_dn: dc=ldap,dc=jaylab,dc=org`,
+  Zertifikat `jaylab-authentik-backend-2026` (`CN=login.jaylab.org`),
+  `uid_start_number: 2000`, `gid_start_number: 4000`, `search_mode: cached`,
+  `bind_mode: cached`, `mfa_support: false` (nachträglich am 28. November 2026
+  von `direct` auf `cached` umgestellt, da DSM im Beitrittsassistenten je
+  Abfrage neu bindet; gemessene Folgeabfragen danach `bind_ms=2`, `total_ms=3`,
+  Rückweg: `bind_mode` und `search_mode` per API-PATCH auf `direct`).
+- Objektberechtigung `authentik_providers_ldap.search_full_directory` gezielt
+  für Provider 6 an `jaylab-synology-ldap-search-role` vergeben.
+- Anwendung `synology-ldap` (`Synology LDAP`, `meta_hide: true`,
+  `policy_engine_mode: any`) mit Bindings auf `jaylab-synology-users` und
+  `jaylab-synology-ldap-search`.
+- LDAP-Outpost `jaylab-ldap-outpost` (`2026.8.5`) in
+  [compose.yml](../pilot/authentik/compose.yml) als Dienst `ldap`
+  (`ghcr.io/goauthentik/ldap:2026.8.5` per Digest) auf `192.168.10.19:389` und
+  `192.168.10.19:636` gestartet; Outpost-Token unter
+  `.local/access/authentik/ldap-outpost.clixml` und auf VM 132 unter
+  `/opt/jaylab-authentik/.ldap-outpost.env` (`chmod 600`, `root:root`).
+
+Live-Verifikation am 28. November 2026:
+- Bestehende Container `server`, `worker` und `postgresql` liefen ohne
+  Neustart weiter; `jaylab-authentik-ldap-1` ist gesund und im Outpost-Health-
+  Endpunkt mit Version `2026.8.5` verbunden.
+- LDAPS auf `192.168.10.19:636` liefert `CN=login.jaylab.org`
+  (Aussteller `Jaylab Automation CA 2026`, SHA-256 `F3:27:FC:...`).
+- LDAP-Bind auf Port 389 und LDAPS-Bind auf Port 636 mit `synology-ldap-bind`
+  erfolgreich; Suche `(cn=jay)` und `(sAMAccountName=jay)` liefert `jay`
+  (`uidNumber: 2005`, `gidNumber: 2005`, `objectClass: posixAccount`). Hinweis:
+  Authentik belegt `uid` mit dem Benutzer-Hash, während `cn` und
+  `sAMAccountName` den Benutzernamen `jay` tragen.
+- Negativer Bind mit falschem Kennwort wird abgewiesen (`The supplied
+  credential is invalid.`).
+- Bestehende Endpunkte `https://login.jaylab.org/application/o/synology/.well-known/openid-configuration`
+  und `https://synstation.jaylab.org/` liefern weiterhin HTTP 200 mit TLS 0.
+
+Rückweg:
+- Auf VM 132 Dienst `ldap` stoppen und entfernen, `compose.yml.bak-20261128`
+  wiederherstellen und `.ldap-outpost.env` löschen.
+- In Authentik Outpost `jaylab-ldap-outpost`, Anwendung `synology-ldap`,
+  Provider `jaylab-synology-ldap`, Rolle `jaylab-synology-ldap-search-role`,
+  Gruppe `jaylab-synology-ldap-search` und Konto `synology-ldap-bind` löschen.
+
+Offener Abnahmepunkt: Betreiber stellt die fehlerhafte LDAP-Verbindung im DSM
+auf `192.168.10.19` um (Zwischenablage-Helfer:
+`.local/changes/2026-11-28-synology-ldap/Copy-SynologyLdapBindSecret.ps1`)
+und nimmt anschließend den OIDC-Login in einer InPrivate-Sitzung ab.
+
+## OIDC-Claim-Anpassung für LDAP-Benutzernamen am 28. November 2026
+
+Nach Bestätigung, daß `jay@ldap.jaylab.org` in DSM unter **LDAP User**
+erscheint und der OIDC-Login noch „unbekannter Benutzer“ meldete, wurde
+ausschließlich für OIDC-Provider 4 (`jaylab-synology`) ein eigenes
+Scope-Mapping `jaylab-synology-ldap-profile` (`8ada25a4-08bc-4339-8c23-d8fd0842063a`,
+Scope `profile`) angelegt, das `preferred_username` und `name` als
+`<username>@ldap.jaylab.org` ausliefert. Alle anderen Provider behalten das
+Standard-`profile`-Mapping.
+
+Live-Prüfung am 28. November 2026:
+- `GET /api/v3/providers/oauth2/4/preview_user/?for_user=5` liefert
+  `"preferred_username": "jay@ldap.jaylab.org"` und `"name": "jay@ldap.jaylab.org"`.
+- `https://login.jaylab.org/application/o/synology/.well-known/openid-configuration`
+  antwortet mit HTTP 200 und TLS-Prüfergebnis 0.
+
+Rückweg: Auf Provider 4 per API-PATCH wieder das Standard-`profile`-Mapping
+`88f8086d-4df8-4751-9960-c08c57b06c33` eintragen und
+`jaylab-synology-ldap-profile` löschen.
+
+Abnahme am 28. November 2026: Betreiber bestätigt die erfolgreiche
+SSO-Anmeldung an DSM.
+
+## Abgenommener Soll-Stand und Schnelldiagnose (Runbook)
+
+### Übersicht der aktiven Schichten
+
+| Schicht | Ziel / Objekt | Soll-Konfiguration |
+| :--- | :--- | :--- |
+| **Split-DNS** | `95-jaylab-synology.conf`, `92-jaylab-authentik.conf` | `synstation.jaylab.org` und `login.jaylab.org` zeigen lokal auf `192.168.10.18` (Caddy). |
+| **Caddy / TLS** | [synology.caddy](../pilot/https/synology.caddy), [authentik.caddy](../pilot/https/authentik.caddy) | Frontend Let's Encrypt (DNS-01). Backend `192.168.50.1:5001` (`synstation.jaylab.local`) und `192.168.10.19:9443` (`login.jaylab.org`) mit Automation-CA-Zertifikaten (**Ablauf beide am 15. November 2027**). |
+| **Authentik OIDC** | Anwendung `synology`, Provider `4` (`jaylab-synology`) | Vertraulicher OIDC-Client, strikte Redirect-URI `https://synstation.jaylab.org`, RS256, `sub_mode: user_email`, Scopes `openid`, `email`, `jaylab-synology-ldap-profile` (`8ada25a4-08bc-4339-8c23-d8fd0842063a`, liefert `preferred_username` und `name` als `<username>@ldap.jaylab.org`), Gruppe `jaylab-synology-users`. |
+| **Authentik LDAP** | Provider `6` (`jaylab-synology-ldap`), Anwendung `synology-ldap`, Outpost `jaylab-ldap-outpost` | `base_dn: dc=ldap,dc=jaylab,dc=org`, `bind_mode: cached`, `search_mode: cached`, `mfa_support: false`. Dienstkonto `synology-ldap-bind` über Rolle `jaylab-synology-ldap-search-role` (`authentik_providers_ldap.search_full_directory` auf Provider 6). Container `jaylab-authentik-ldap-1` auf `192.168.10.19:389` und `:636`. |
+| **Synology DSM 7.1.1** | DS116 (`192.168.50.1:5001`) | LDAP-Verbindung auf `192.168.10.19`, `base_dn: dc=ldap,dc=jaylab,dc=org`, `bind_dn: cn=synology-ldap-bind,ou=users,dc=ldap,dc=jaylab,dc=org`, Profil **Custom** (`filter -> passwd` **leer**, `passwd -> uid = cn`). OIDC auf `jaylab-synology`, `preferred_username`, `Account type: Domain/LDAP`. Lokale Konten und Anmeldung bleiben als Notzugang erhalten. |
+| **Geheimnisablage (lokal)** | `.local/access/authentik/` | DPAPI-Dateien `bootstrap.clixml`, `synology-client.clixml`, `synology-ldap-bind.clixml`, `ldap-outpost.clixml`. Zwischenablage-Helfer unter `.local/changes/2026-11-15-synology-sso/Copy-SynologyOidcSecret.ps1` und `.local/changes/2026-11-28-synology-ldap/Copy-SynologyLdapBindSecret.ps1`. |
+
+### Typische Fehlerbilder und Abhilfe
+
+| Fehlerbild | Ursache | Sofortige Prüfung / Abhilfe |
+| :--- | :--- | :--- |
+| **„unbekannter Benutzer“ nach OIDC-Login** | DSM erwartet exakt `<user>@ldap.jaylab.org` als `preferred_username`, oder in **LDAP User** steht noch der Hex-Hash aus `uid`. | Prüfen, ob in DSM unter **LDAP User** `jay@ldap.jaylab.org` steht (sonst Custom-Profil `passwd -> uid = cn` und **Update LDAP Data**). Per API `preview_user` prüfen, ob Provider 4 `jaylab-synology-ldap-profile` nutzt. |
+| **„Joining…“ im DSM-LDAP-Assistenten hängt** | DSM bindet im Assistenten für jede Einzelabfrage neu; `bind_mode: direct` dauert ~2 s pro Bind, oder `filter -> passwd` enthält Text statt leer zu sein. | Sicherstellen, daß Provider 6 auf `bind_mode: cached` / `search_mode: cached` steht (~2 ms Folge-Bind) und `filter -> passwd` im Custom-Profil leer ist. Nach ~30 s im zweiten Tab unter **Domain/LDAP** den Status prüfen. |
+| **OIDC-Handshake oder TLS-Fehler** | Backend-Zertifikat auf DSM oder Authentik abgelaufen (15. November 2027) oder Caddy/DNS gestört. | Mit `curl.exe` Discovery und `synstation.jaylab.org` sowie Caddy- und Authentik-Server-Logs prüfen. |
+
+### Schnelldiagnose-Befehle
+
+```powershell
+# 1. DNS, TLS und OIDC-Discovery (Windows)
+Resolve-DnsName synstation.jaylab.org, login.jaylab.org -Type A
+curl.exe -sS -o NUL -w "SYNSTATION HTTP:%{http_code} TLS:%{ssl_verify_result}`n" https://synstation.jaylab.org/
+curl.exe -sS -o NUL -w "DISCOVERY HTTP:%{http_code} TLS:%{ssl_verify_result}`n" https://login.jaylab.org/application/o/synology/.well-known/openid-configuration
+```
+
+```bash
+# 2. Authentik-Server-, LDAP-Outpost- und Caddy-Logs (über WSL)
+ssh -o UserKnownHostsFile=/mnt/c/Users/ajjay/Documents/GitHub/jaylab/.local/access/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes jayadmin@192.168.10.19 \
+  "sudo -n docker logs --tail 60 jaylab-authentik-ldap-1; sudo -n docker logs --tail 60 jaylab-authentik-server-1 | grep -iE 'synology|50\.1|token|userinfo'"
+
+ssh -o UserKnownHostsFile=/mnt/c/Users/ajjay/Documents/GitHub/jaylab/.local/access/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes root@192.168.10.18 \
+  "journalctl -u caddy-pilot -n 40 --no-pager"
+```

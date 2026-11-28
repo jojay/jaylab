@@ -52,5 +52,18 @@ services:
       - ./data:/data
       - ./certs:/certs
       - ./custom-templates:/templates
+  ldap:
+    image: ghcr.io/goauthentik/ldap:2026.8.5@sha256:f34525df80fd2dda6765c8b97b96c07b677c738f895d1402fd2a4dd8a62276f5
+    env_file: [.ldap-outpost.env]
+    environment:
+      AUTHENTIK_HOST: http://server:9000
+      AUTHENTIK_INSECURE: 'false'
+    depends_on:
+      server:
+        condition: service_started
+    ports:
+      - 192.168.10.19:389:3389
+      - 192.168.10.19:636:6636
+    restart: unless-stopped
 volumes:
   database:
