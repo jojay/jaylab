@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 [CmdletBinding()]
 param()
 
@@ -118,10 +118,12 @@ Assert-Equal $dash.time.from 'now-24h' 'dashboard.time.from'
 Assert-Equal $dash.time.to 'now' 'dashboard.time.to'
 Assert-Equal $dash.refresh '1m' 'dashboard.refresh'
 Assert-True ($dash.tags -contains 'smart-home' -and $dash.tags -contains 'jaylab') 'dashboard.tags müssen smart-home und jaylab enthalten'
+Assert-True ($dash.links.Count -ge 1 -and $dash.links[0].url -match 'jaylab-haus-zentrale-mobil') 'Desktop-Dashboard braucht Umschalt-Link zur Mobilansicht'
 
 Assert-True ($fullJson -notmatch '(?i)Ela-Wandheizung') 'Ela-Wandheizung darf im gesamten Dashboard-JSON exakt 0-mal vorkommen'
 Assert-True ($fullJson -match 'Springer') 'Kanonischer Name Springer muß im Dashboard vorkommen'
 Assert-True ($fullJson -match 'E2 Wohn-/Eßzimmer') 'Kanonischer Raumname E2 Wohn-/Eßzimmer (vor 1996) muß vorkommen'
+Assert-True ($fullJson -match 'E3 Schlafzimmer Vincent \(SHC\)' -and $fullJson -match 'E3 Schlafzimmer Vincent \(Aqara\)') 'Einheitliche Etagen-/Quellennamen für Schlafzimmer Vincent müssen vorkommen'
 Assert-True ($fullJson -notmatch '\b(dass|muss|lässt|erfasst|Prozess|Abschluss)\b') 'Keine Schreibweisen von nach 1996 im Dashboard-JSON erlaubt'
 
 $jsonDoc = [System.Text.Json.JsonDocument]::Parse($fullJson)
@@ -130,7 +132,7 @@ function Assert-JsonArrayFields {
     if ($Element.ValueKind -eq 'Object') {
         foreach ($prop in $Element.EnumerateObject()) {
             $childPath = "$Path.$($prop.Name)"
-            if (($prop.Name -in @('panels', 'targets', 'overrides', 'mappings', 'steps', 'transformations', 'calcs', 'tags')) -or
+            if (($prop.Name -in @('panels', 'targets', 'overrides', 'mappings', 'steps', 'transformations', 'calcs', 'tags', 'links')) -or
                 ($prop.Name -eq 'sort' -and $childPath -notmatch 'tooltip\.sort$')) {
                 Assert-True ($prop.Value.ValueKind -eq 'Array') "JSON-Array-Kollaps bei '$childPath' ($($prop.Value.ValueKind))"
             }
@@ -208,12 +210,13 @@ $pWashStatus = $row1Panels | Where-Object { $_.title -eq 'Waschmaschine — Stat
 $pWashDetails = $row1Panels | Where-Object { $_.title -eq 'Waschmaschine — Daten' }
 $pWashCurve = $row1Panels | Where-Object { $_.title -eq 'Waschmaschine — 6h Leistung' }
 $pCreality = $row1Panels | Where-Object { $_.title -eq 'Creality (3D-Drucker)' }
+$pCrealityDetails = $row1Panels | Where-Object { $_.title -eq 'Creality — Daten' }
 $pOtherPlugs = $row1Panels | Where-Object { $_.title -eq 'Weitere Steckdosen (ZS Kompressor & Springer)' }
 $pDoorsStat = $row1Panels | Where-Object { $_.title -eq 'Fenster & Türen' }
 $pAlarm = $row1Panels | Where-Object { $_.title -eq 'Alarmsystem & Anwesenheit' }
 $pHealthStat = $row1Panels | Where-Object { $_.title -eq 'Auffällige Geräte' }
 
-foreach ($req in @($pWashStatus, $pWashDetails, $pWashCurve, $pCreality, $pOtherPlugs, $pDoorsStat, $pAlarm, $pHealthStat)) {
+foreach ($req in @($pWashStatus, $pWashDetails, $pWashCurve, $pCreality, $pCrealityDetails, $pOtherPlugs, $pDoorsStat, $pAlarm, $pHealthStat)) {
     Assert-True ($null -ne $req) 'Pflicht-Panel in Row 1 fehlt'
 }
 
@@ -227,8 +230,8 @@ Assert-Equal $pWashDetails.options.colorMode 'value' 'Waschmaschine — Daten mu
 Assert-Equal $pWashDetails.options.justifyMode 'auto' 'Waschmaschine — Daten muß justifyMode=auto verwenden'
 Assert-Equal $pWashDetails.options.wideLayout $true 'Waschmaschine — Daten muß wideLayout=true verwenden'
 Assert-Equal $pWashDetails.targets.Count 4 'Waschmaschine — Daten braucht 4 Targets (Leistung, Zyklus, Dauer, Letztes Ende)'
-Assert-True ($pWashDetails.options.text.titleSize -ge 15) 'Waschmaschine — Daten braucht titleSize >= 15'
-Assert-True ($pWashDetails.options.text.valueSize -ge 20) 'Waschmaschine — Daten braucht valueSize >= 20'
+Assert-True ($pWashDetails.options.text.titleSize -ge 12 -and $pWashDetails.options.text.titleSize -le 14) 'Waschmaschine — Daten braucht kompakte titleSize (12..14)'
+Assert-True ($pWashDetails.options.text.valueSize -ge 14 -and $pWashDetails.options.text.valueSize -le 16) 'Waschmaschine — Daten braucht kompakte valueSize (14..16)'
 $washDetailsJson = $pWashDetails | ConvertTo-Json -Depth 30
 Assert-True ($washDetailsJson -notmatch '#37474F|#2E4A3E') 'Waschmaschine — Daten darf im Modus colorMode=value keine dunklen Hintergrund-Hexfarben verwenden'
 
@@ -237,6 +240,21 @@ Assert-Equal $pDoorsStat.options.justifyMode 'auto' "$($pDoorsStat.title) muß j
 Assert-Equal $pDoorsStat.options.wideLayout $true "$($pDoorsStat.title) muß wideLayout=true setzen"
 Assert-True ($pDoorsStat.options.text.titleSize -ge 14) "$($pDoorsStat.title) braucht titleSize >= 14"
 Assert-True ($pDoorsStat.options.text.valueSize -ge 20) "$($pDoorsStat.title) braucht valueSize >= 20"
+
+Assert-Equal $pCreality.options.colorMode 'background_solid' 'Creality (3D-Drucker) muß background_solid verwenden'
+Assert-Equal $pCreality.options.textMode 'value' 'Creality (3D-Drucker) muß textMode=value verwenden'
+Assert-Equal $pCreality.targets.Count 1 'Creality (3D-Drucker) darf nur 1 Target (Zustand) haben'
+Assert-True ($pCreality.options.text.valueSize -ge 24) 'Creality (3D-Drucker) braucht große Schrift (valueSize >= 24)'
+
+Assert-Equal $pCrealityDetails.options.orientation 'vertical' 'Creality — Daten muß vertical sein'
+Assert-Equal $pCrealityDetails.options.colorMode 'value' 'Creality — Daten muß colorMode=value verwenden'
+Assert-Equal $pCrealityDetails.options.justifyMode 'auto' 'Creality — Daten muß justifyMode=auto verwenden'
+Assert-Equal $pCrealityDetails.options.wideLayout $true 'Creality — Daten muß wideLayout=true verwenden'
+Assert-Equal $pCrealityDetails.targets.Count 4 'Creality — Daten braucht 4 Targets (Leistung, Zyklus, Dauer, Letztes Ende)'
+Assert-True ($pCrealityDetails.options.text.titleSize -ge 12 -and $pCrealityDetails.options.text.titleSize -le 14) 'Creality — Daten braucht kompakte titleSize (12..14)'
+Assert-True ($pCrealityDetails.options.text.valueSize -ge 14 -and $pCrealityDetails.options.text.valueSize -le 16) 'Creality — Daten braucht kompakte valueSize (14..16)'
+$crealityDetailsJson = $pCrealityDetails | ConvertTo-Json -Depth 30
+Assert-True ($crealityDetailsJson -notmatch '#37474F|#2E4A3E') 'Creality — Daten darf im Modus colorMode=value keine dunklen Hintergrund-Hexfarben verwenden'
 Assert-Equal $pWashCurve.timeFrom '6h' 'Waschmaschine 6h Leistung timeFrom'
 $washQ = ($pWashCurve.targets | ForEach-Object { $_.query }) -join "`n"
 Assert-True ($washQ -match 'powerMeter' -and $washQ -match '3014F711A0000493985923FF') 'Waschmaschine-6h-Kurve muß powerMeter für Waschmaschine abfragen'
@@ -486,3 +504,112 @@ foreach ($p in $allPanels) {
 }
 
 Write-Output ("BESTANDEN: Dashboard 'jaylab-haus-zentrale' mit {0} Panels in 5 Rows (Rows 3-5 eingeklappt), 0 Überlappungen und allen Geräte-/Farb-/Matrix-Prüfungen verifiziert." -f $allPanels.Count)
+
+# =========================================================================
+# 12. Mobil-Variante (-Variant Mobile) für Fairphone 4 prüfen
+# =========================================================================
+$mobPayload = & $generatorPath -Variant 'Mobile'
+Assert-True ($null -ne $mobPayload) 'Mobile-Generator liefert $null zurück.'
+$mobDash = $mobPayload.dashboard
+$mobFullJson = $mobPayload | ConvertTo-Json -Depth 100
+
+Assert-Equal $mobDash.uid 'jaylab-haus-zentrale-mobil' 'mobile dashboard.uid'
+Assert-Equal $mobDash.title 'Jaylab Haus-Zentrale (Mobil)' 'mobile dashboard.title'
+Assert-True ($mobDash.tags -contains 'mobile') 'mobile dashboard.tags muß mobile enthalten'
+Assert-True ($mobDash.links.Count -ge 1 -and $mobDash.links[0].url -match 'jaylab-haus-zentrale/jaylab-haus-zentrale') 'Mobil-Dashboard braucht Umschalt-Link zur Desktop-Ansicht'
+Assert-True ($mobFullJson -notmatch '(?i)Ela-Wandheizung') 'Ela-Wandheizung darf im Mobil-Dashboard nicht vorkommen'
+Assert-True ($mobFullJson -notmatch '\b(dass|muss|lässt|erfasst|Prozess|Abschluss)\b') 'Keine Schreibweisen von nach 1996 im Mobil-Dashboard erlaubt'
+
+$mobJsonDoc = [System.Text.Json.JsonDocument]::Parse($mobFullJson)
+Assert-JsonArrayFields -Element $mobJsonDoc.RootElement -Path 'mobile'
+$mobJsonDoc.Dispose()
+
+$mobRows = @($mobDash.panels | Where-Object { $_.type -eq 'row' })
+Assert-Equal $mobRows.Count 6 'Mobil-Dashboard braucht exakt 6 Rows'
+Assert-Equal $mobRows[0].collapsed $false 'Mobil Row 1 offen'
+Assert-Equal $mobRows[1].collapsed $false 'Mobil Row 2 offen'
+for ($ri = 2; $ri -lt 6; $ri++) {
+    Assert-Equal $mobRows[$ri].collapsed $true "Mobil Row $($ri + 1) eingeklappt"
+    Assert-True ($mobRows[$ri].panels.Count -ge 3) "Mobil Row $($ri + 1) braucht Unter-Panels in row.panels"
+    Test-GridNoOverlap -Panels @($mobRows[$ri].panels) -ScopeName "Mobil Row $($ri + 1)"
+}
+Test-GridNoOverlap -Panels @($mobDash.panels) -ScopeName 'Mobil Top-Level'
+
+$mobAllPanels = Get-AllPanelsFlat -Dashboard $mobDash
+$mobIdSet = [System.Collections.Generic.HashSet[int]]::new()
+foreach ($mp in $mobAllPanels) {
+    Assert-True ($mobIdSet.Add([int]$mp.id)) "Mobil doppelte Panel-ID: $($mp.id) ($($mp.title))"
+    if ($mp.type -ne 'row') {
+        Assert-Equal $mp.gridPos.x 0 "Mobil-Panel '$($mp.title)' muß x=0 haben"
+        Assert-Equal $mp.gridPos.w 24 "Mobil-Panel '$($mp.title)' muß w=24 (volle Breite) haben"
+        foreach ($mt in $mp.targets) {
+            Assert-True ($mt.query -notmatch 'r\._value\s*(==|!=|>|<|>=|<=)') "Mobil ungecasteter Vergleich auf r._value in '$($mp.title)'"
+        }
+    }
+    if ($mp.type -eq 'timeseries') {
+        Assert-Equal $mp.options.legend.displayMode 'list' "Mobil-Timeseries '$($mp.title)' muß legend.displayMode=list verwenden"
+    }
+}
+
+$mobMatrixMain = $mobAllPanels | Where-Object { $_.title -eq 'Raum-Übersicht (11 Klimaräume)' } | Select-Object -First 1
+Assert-True ($null -ne $mobMatrixMain) 'Mobil Raum-Übersicht (11 Klimaräume) fehlt'
+$mobOrg = $mobMatrixMain.transformations | Where-Object { $_.id -eq 'organize' } | Select-Object -First 1
+Assert-Equal $mobOrg.options.indexByName.Count 4 'Mobil Raum-Übersicht muß exakt 4 Spalten anzeigen'
+
+Write-Output ("BESTANDEN: Mobil-Dashboard 'jaylab-haus-zentrale-mobil' mit {0} Panels in 6 Rows (einspaltig w=24, Rows 3-6 eingeklappt) verifiziert." -f $mobAllPanels.Count)
+
+# =========================================================================
+# 13. Entwurfs-Variante (-Variant Draft) prüfen
+# =========================================================================
+$draftPayload = & $generatorPath -Variant 'Draft'
+Assert-True ($null -ne $draftPayload) 'Draft-Generator liefert $null zurück.'
+$draftDash = $draftPayload.dashboard
+$draftFullJson = $draftPayload | ConvertTo-Json -Depth 100
+
+Assert-Equal $draftDash.uid 'jaylab-haus-zentrale-entwurf' 'draft dashboard.uid'
+Assert-Equal $draftDash.title 'Jaylab Haus-Zentrale (Entwurf)' 'draft dashboard.title'
+Assert-True ($draftDash.tags -contains 'entwurf') 'draft dashboard.tags muß entwurf enthalten'
+Assert-True ($draftFullJson -notmatch '(?i)Ela-Wandheizung') 'Ela-Wandheizung darf im Entwurfsdashboard nicht vorkommen'
+Assert-True ($draftFullJson -notmatch '\b(dass|muss|lässt|erfasst|Prozess|Abschluss)\b') 'Keine Schreibweisen von nach 1996 im Entwurfsdashboard erlaubt'
+
+$draftJsonDoc = [System.Text.Json.JsonDocument]::Parse($draftFullJson)
+Assert-JsonArrayFields -Element $draftJsonDoc.RootElement -Path 'draft'
+$draftJsonDoc.Dispose()
+
+$draftRows = @($draftDash.panels | Where-Object { $_.type -eq 'row' })
+Assert-Equal $draftRows.Count 5 'Entwurfsdashboard braucht exakt 5 Rows'
+Assert-Equal $draftRows[0].collapsed $false 'Draft Row 1 offen'
+Assert-Equal $draftRows[1].collapsed $false 'Draft Row 2 offen'
+for ($dri = 2; $dri -lt 5; $dri++) {
+    Assert-Equal $draftRows[$dri].collapsed $true "Draft Row $($dri + 1) eingeklappt"
+    Assert-True ($draftRows[$dri].panels.Count -ge 3) "Draft Row $($dri + 1) braucht Unter-Panels in row.panels"
+    Test-GridNoOverlap -Panels @($draftRows[$dri].panels) -ScopeName "Draft Row $($dri + 1)"
+}
+Test-GridNoOverlap -Panels @($draftDash.panels) -ScopeName 'Draft Top-Level'
+
+$draftAllPanels = Get-AllPanelsFlat -Dashboard $draftDash
+$draftIdSet = [System.Collections.Generic.HashSet[int]]::new()
+foreach ($dp in $draftAllPanels) {
+    Assert-True ($draftIdSet.Add([int]$dp.id)) "Draft doppelte Panel-ID: $($dp.id) ($($dp.title))"
+    if ($dp.type -ne 'row') {
+        foreach ($dt in $dp.targets) {
+            Assert-True ($dt.query -notmatch 'r\._value\s*(==|!=|>|<|>=|<=)') "Draft ungecasteter Vergleich auf r._value in '$($dp.title)'"
+        }
+    }
+}
+
+$dWashStatP = $draftAllPanels | Where-Object { $_.title -eq 'Waschmaschine — Status' } | Select-Object -First 1
+$dWashDataP = $draftAllPanels | Where-Object { $_.title -eq 'Waschmaschine — Meßdaten' } | Select-Object -First 1
+$dAllPlugsP = $draftAllPanels | Where-Object { $_.title -eq 'Steckdosen — Meßdaten & Status (alle 4 Verbraucher)' } | Select-Object -First 1
+Assert-True ($null -ne $dWashStatP -and $null -ne $dWashDataP -and $null -ne $dAllPlugsP) 'Draft Pflicht-Panels in Row 1 fehlen'
+Assert-Equal $dWashStatP.options.colorMode 'background_solid' 'Draft Waschmaschine — Status muß background_solid behalten'
+Assert-Equal $dWashDataP.type 'table' 'Draft Waschmaschine — Meßdaten muß type=table sein'
+Assert-Equal $dWashDataP.options.showHeader $false 'Draft Waschmaschine — Meßdaten muß showHeader=false setzen'
+Assert-Equal $dAllPlugsP.type 'table' 'Draft Steckdosen-Panel muß type=table sein'
+Assert-Equal $dAllPlugsP.gridPos.w 24 'Draft Steckdosen-Panel muß w=24 haben'
+$dAllPlugsJson = $dAllPlugsP | ConvertTo-Json -Depth 30
+foreach ($plugName in @('Waschmaschine', 'Creality', 'ZS Kompressor', 'Springer')) {
+    Assert-True ($dAllPlugsJson -match [regex]::Escape($plugName)) "Draft Steckdosen-Panel fehlt $plugName"
+}
+
+Write-Output ("BESTANDEN: Entwurfs-Dashboard 'jaylab-haus-zentrale-entwurf' mit {0} Panels in 5 Rows (0 Überlappungen) verifiziert." -f $draftAllPanels.Count)

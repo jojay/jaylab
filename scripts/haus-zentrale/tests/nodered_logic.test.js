@@ -70,7 +70,7 @@ test('buildPowerMeterPoints merges PowerMeter and PowerSwitch via stateStore inc
   assert.deepEqual(pmOnly[0].tags, {
     deviceId: CREALITY_ID,
     deviceName: 'Creality',
-    room: 'Keller',
+    room: 'E0 Keller',
   });
   assert.deepEqual(pmOnly[0].fields, {
     power: 0,
@@ -135,7 +135,7 @@ test('buildPowerMeterPoints handles null PowerMeter for Springer (Review Focus #
   assert.equal(pts[0].measurement, 'powerMeter');
   assert.equal(pts[0].tags.deviceId, SPRINGER_ID);
   assert.equal(pts[0].tags.deviceName, 'Springer');
-  assert.equal(pts[0].tags.room, 'E1 Schlafzimmer Eltern');
+  assert.equal(pts[0].tags.room, 'E3 Schlafzimmer Eltern');
   assert.deepEqual(pts[0].fields, { switchOn: 0 });
   assert.equal(Object.hasOwn(pts[0].fields, 'power'), false);
   assert.equal(Object.hasOwn(pts[0].fields, 'energyWh'), false);
@@ -468,7 +468,7 @@ test('buildRoomClimatePoints maps roomClimateControl_hz_1 and all RCC fields cle
   });
   assert.deepEqual(pts[1].tags, {
     deviceId: 'roomClimateControl_hz_15',
-    room: 'Lea Arbeitszimmer',
+    room: 'E3 Lea Arbeitszimmer',
   });
   assert.deepEqual(pts[1].fields, {
     setpoint: 19,
@@ -497,7 +497,7 @@ test('buildRoomClimatePoints maps roomClimateControl_hz_1 and all RCC fields cle
     nowMs,
   );
   assert.equal(noSetpoint.length, 1);
-  assert.equal(noSetpoint[0].tags.room, 'E1 Schlafzimmer Eltern');
+  assert.equal(noSetpoint[0].tags.room, 'E3 Schlafzimmer Eltern');
   assert.equal(Object.hasOwn(noSetpoint[0].fields, 'setpoint'), false);
   assert.equal(noSetpoint[0].fields.summerMode, 1);
 });
@@ -592,9 +592,9 @@ test('buildDeviceHealthPoints filters 25 physical devices from 38 SHC objects, a
       name: c.shcName,
       deviceModel: 'SWD',
       status:
-        c.canonicalName === 'Tür Hauseingang'
+        c.shcName === 'Tür Hauseingang'
           ? 'UNAVAILABLE'
-          : c.canonicalName === 'Garagentor'
+          : c.shcName === 'Garagentor'
             ? 'UNDEFINED'
             : 'AVAILABLE',
       room: c.matrixRoom || c.shcRoom,
@@ -678,7 +678,7 @@ test('buildDeviceHealthPoints filters 25 physical devices from 38 SHC objects, a
     deviceId: SPRINGER_ID,
     deviceName: 'Springer',
     deviceModel: 'PSM',
-    room: 'E1 Schlafzimmer Eltern',
+    room: 'E3 Schlafzimmer Eltern',
   });
   assert.deepEqual(byId[SPRINGER_ID].fields, {
     available: 0,
@@ -739,7 +739,7 @@ test('buildContactStatusPoints enforces UNAVAILABLE when status !== AVAILABLE (R
     measurement: 'contactStatus',
     tags: {
       deviceId: DOOR_ID,
-      deviceName: 'Tür Hauseingang',
+      deviceName: 'E0 Haus-Foyer Haustür',
       room: 'E0:Haus-Foyer',
     },
     fields: {
@@ -754,7 +754,7 @@ test('buildContactStatusPoints enforces UNAVAILABLE when status !== AVAILABLE (R
     measurement: 'contactStatus',
     tags: {
       deviceId: GARAGE_ID,
-      deviceName: 'Garagentor',
+      deviceName: 'E0 Wagenhalle Garagentor',
       room: 'E0:Wagenhalle',
     },
     fields: {
@@ -769,8 +769,8 @@ test('buildContactStatusPoints enforces UNAVAILABLE when status !== AVAILABLE (R
     measurement: 'contactStatus',
     tags: {
       deviceId: WERKSTATT_ID,
-      deviceName: 'Werkstattfenster',
-      room: 'Keller / Tiefkeller',
+      deviceName: 'Tiefkeller Werkstattfenster',
+      room: 'Tiefkeller',
     },
     fields: {
       state: 'OPEN',
@@ -784,7 +784,7 @@ test('buildContactStatusPoints enforces UNAVAILABLE when status !== AVAILABLE (R
     measurement: 'contactStatus',
     tags: {
       deviceId: ESS_ID,
-      deviceName: 'Fenster Esszimmer',
+      deviceName: 'E2 Wohn-/Eßzimmer Fenster',
       room: 'E2 Wohn-/Eßzimmer',
     },
     fields: {

@@ -11,6 +11,7 @@ const INFLUX_BUCKET = 'shcbucket';
 const TAB_TEMPERATUR = 'fbc07e693f44bb3f';
 const TAB_VENTILSTELLUNG = '1d5dba1e404f98a8';
 const TAB_FENSTERKONTAKT = 'a141daf87ef3ad4d';
+const TAB_ZIGBEE2MQTT = '805932f5bd5d56e2';
 
 const TAB_HZ_PLUGS = 'hz_tab_plugs';
 const TAB_HZ_CLIMATE = 'hz_tab_climate';
@@ -828,6 +829,42 @@ function patchLegacyTabTrvs(flows, byId, { tabId, service, injectId, faultId, jo
   }
 }
 
+function patchZigbeeTab(flows, byId, cfg) {
+  const aqaraByIeee = new Map();
+  for (const sensor of cfg.climateSensors || []) {
+    if (sensor && sensor.bucket === 'zigbee2mqtt' && typeof sensor.deviceId === 'string') {
+      const ieee = sensor.deviceId.replace(/^zigbee2mqtt\//, '');
+      aqaraByIeee.set(ieee, sensor);
+    }
+  }
+
+  for (const node of flows) {
+    if (!node || node.z !== TAB_ZIGBEE2MQTT || node.type !== 'zigbee2mqtt-in') {
+      continue;
+    }
+    const sensor = aqaraByIeee.get(node.device_id);
+    if (!sensor) {
+      continue;
+    }
+    node.name = sensor.canonicalName;
+
+    if (!Array.isArray(node.wires)) {
+      continue;
+    }
+    for (const port of node.wires) {
+      if (!Array.isArray(port)) {
+        continue;
+      }
+      for (const targetId of port) {
+        const fnNode = byId.get(targetId);
+        if (fnNode && fnNode.type === 'function' && typeof fnNode.func === 'string') {
+          fnNode.func = fnNode.func.replace(/room:\s*"[^"]*"/, `room: "${sensor.room}"`);
+        }
+      }
+    }
+  }
+}
+
 function patchFlows(originalFlows, devicesConfig, logicSource) {
   if (!Array.isArray(originalFlows)) {
     throw new Error('originalFlows muß ein Array von Node-RED-Nodes sein.');
@@ -888,6 +925,9 @@ function patchFlows(originalFlows, devicesConfig, logicSource) {
     legacyContactInject.once = true;
     legacyContactInject.onceDelay = '20';
   }
+
+  // 3b. Tab zigbee2mqtt: Node-Namen & room-Tags an devices.json angleichen (measurement & deviceId unverändert lassen)
+  patchZigbeeTab(flows, byId, cfg);
 
   // 4. Drei neue Tabs deterministisch anfügen
   flows.push(

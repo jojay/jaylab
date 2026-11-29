@@ -820,7 +820,7 @@ test('all generated Function-Node func strings compile cleanly in vm.Script and 
       id: c.deviceId,
       name: c.shcName,
       deviceModel: 'SWD',
-      status: c.canonicalName === 'Tür Hauseingang' ? 'UNAVAILABLE' : c.canonicalName === 'Garagentor' ? 'UNDEFINED' : 'AVAILABLE',
+      status: c.shcName === 'Tür Hauseingang' ? 'UNAVAILABLE' : c.shcName === 'Garagentor' ? 'UNDEFINED' : 'AVAILABLE',
       roomId: 'hz_raw',
     })),
     ...devicesCatalog.smartPlugs.map((p) => ({
@@ -863,7 +863,7 @@ test('all generated Function-Node func strings compile cleanly in vm.Script and 
 
   const springerHealth = healthOut.payload.find((p) => p.tags.deviceId === SPRINGER_ID);
   assert.equal(springerHealth.tags.deviceName, 'Springer');
-  assert.equal(springerHealth.tags.room, 'E1 Schlafzimmer Eltern');
+  assert.equal(springerHealth.tags.room, 'E3 Schlafzimmer Eltern');
   assert.equal(springerHealth.fields.available, 0);
 
   const camHealth = healthOut.payload.find((p) => p.tags.deviceId === devicesCatalog.systemDevices.camera3yes.deviceId);
@@ -880,11 +880,11 @@ test('all generated Function-Node func strings compile cleanly in vm.Script and 
   assert.ok(contactsOut);
   assert.equal(contactsOut.payload.length, 9);
 
-  const doorPt = contactsOut.payload.find((p) => p.tags.deviceName === 'Tür Hauseingang');
+  const doorPt = contactsOut.payload.find((p) => p.tags.deviceName === 'E0 Haus-Foyer Haustür');
   assert.deepEqual(doorPt.fields, { state: 'UNAVAILABLE', isOpen: 0, available: 0 });
-  const garagePt = contactsOut.payload.find((p) => p.tags.deviceName === 'Garagentor');
+  const garagePt = contactsOut.payload.find((p) => p.tags.deviceName === 'E0 Wagenhalle Garagentor');
   assert.deepEqual(garagePt.fields, { state: 'UNAVAILABLE', isOpen: 0, available: 0 });
-  const werkstattPt = contactsOut.payload.find((p) => p.tags.deviceName === 'Werkstattfenster');
+  const werkstattPt = contactsOut.payload.find((p) => p.tags.deviceName === 'Tiefkeller Werkstattfenster');
   assert.deepEqual(werkstattPt.fields, { state: 'OPEN', isOpen: 1, available: 1 });
 });
 
@@ -1027,4 +1027,62 @@ test('CLI builds validated flows file and exits non-zero on invalid input', () =
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('patchFlows normalizes zigbee2mqtt node names and room tags while preserving measurements and deviceId', () => {
+  const baseFlows = createOriginalFlowsFixture('z2m-org');
+  baseFlows.push(
+    { id: '805932f5bd5d56e2', type: 'tab', label: 'zigbee2mqtt', disabled: false, info: '' },
+    {
+      id: 'z2m_samuel_in',
+      type: 'zigbee2mqtt-in',
+      z: '805932f5bd5d56e2',
+      name: 'Schlafzimmmer Samuel',
+      device_id: '0x00158d00091a463f',
+      wires: [['z2m_samuel_fn']],
+    },
+    {
+      id: 'z2m_samuel_fn',
+      type: 'function',
+      z: '805932f5bd5d56e2',
+      name: 'convertPayLoadToMeasurement',
+      func: 'let newMsg = { measurement: "aquara-SZ-Samuel", tags: { room: "Schlafzimmer Samuel", deviceId: msg.topic } }; return msg;',
+      wires: [[]],
+    },
+    {
+      id: 'z2m_kueche_in',
+      type: 'zigbee2mqtt-in',
+      z: '805932f5bd5d56e2',
+      name: 'Küche',
+      device_id: '0x00158d00091c96be',
+      wires: [['z2m_kueche_fn']],
+    },
+    {
+      id: 'z2m_kueche_fn',
+      type: 'function',
+      z: '805932f5bd5d56e2',
+      name: 'convertPayLoadToMeasurement',
+      func: 'let newMsg = { measurement: "aquara-SZ-Kueche", tags: { room: "Kueche", deviceId: msg.topic } }; return msg;',
+      wires: [[]],
+    },
+  );
+
+  const patchedOnce = patchFlows(baseFlows, devicesCatalog, logicSource);
+  const samuelIn = patchedOnce.find((n) => n.id === 'z2m_samuel_in');
+  const samuelFn = patchedOnce.find((n) => n.id === 'z2m_samuel_fn');
+  const kuecheIn = patchedOnce.find((n) => n.id === 'z2m_kueche_in');
+  const kuecheFn = patchedOnce.find((n) => n.id === 'z2m_kueche_fn');
+
+  assert.equal(samuelIn.name, 'E3 Schlafzimmer Samuel (Aqara)');
+  assert.match(samuelFn.func, /room: "E3 Schlafzimmer Samuel"/);
+  assert.match(samuelFn.func, /measurement: "aquara-SZ-Samuel"/);
+  assert.match(samuelFn.func, /deviceId: msg\.topic/);
+
+  assert.equal(kuecheIn.name, 'E2 Küche (Aqara)');
+  assert.match(kuecheFn.func, /room: "E2 Küche"/);
+  assert.match(kuecheFn.func, /measurement: "aquara-SZ-Kueche"/);
+  assert.match(kuecheFn.func, /deviceId: msg\.topic/);
+
+  const patchedTwice = patchFlows(patchedOnce, devicesCatalog, logicSource);
+  assert.deepEqual(patchedTwice, patchedOnce);
 });

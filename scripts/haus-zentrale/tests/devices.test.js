@@ -77,18 +77,18 @@ test('climateSensors colors are valid pairwise distinct hex codes and preserve t
   assert.equal(new Set(colors).size, 17, 'Climate sensor colors must be pairwise distinct');
 
   const expectedLegacy = {
-    'hdm:HomeMaticIP:3014F711A000005D585C78C6': { canonicalName: 'Arbeitszimmer', color: '#73BF69' },
-    'hdm:HomeMaticIP:3014F711A000005D58597571': { canonicalName: 'Badezimmer (SHC)', color: '#F2495C' },
-    'hdm:HomeMaticIP:3014F711A000005BB85F9F08': { canonicalName: 'Esseck', color: '#B877D9' },
-    'hdm:HomeMaticIP:3014F711A000289BB85F32B0': { canonicalName: 'Raumthermostat', color: '#3274D9' },
-    'hdm:HomeMaticIP:3014F711A000005D585C79B6': { canonicalName: 'Umkleidezimmer OG', color: '#FADE2A' },
-    'hdm:HomeMaticIP:3014F711A000005BB85F9E0D': { canonicalName: 'Wohnzimmer', color: '#5794F2' },
-    'zigbee2mqtt/0x00158d00091adbe3': { canonicalName: 'Badezimmer (Aqara)', color: '#C0D8FF' },
-    'zigbee2mqtt/0x00158d00091c96be': { canonicalName: 'Küche (Aqara)', color: '#9FDD12' },
-    'zigbee2mqtt/0x00158d00091adb08': { canonicalName: 'Schlafzimmer Eltern', color: '#CA95E5' },
-    'zigbee2mqtt/0x00158d00091a463f': { canonicalName: 'Schlafzimmer Samuel', color: '#EAB839' },
-    'zigbee2mqtt/0x00158d00091a459e': { canonicalName: 'Schlafzimmer Vincent', color: '#37872D' },
-    'zigbee2mqtt/0x00158d00091a4176': { canonicalName: 'Tiefkeller', color: '#0BD7CD' },
+    'hdm:HomeMaticIP:3014F711A000005D585C78C6': { canonicalName: 'E2 Arbeitszimmer (SHC)', color: '#73BF69' },
+    'hdm:HomeMaticIP:3014F711A000005D58597571': { canonicalName: 'E3 Badezimmer (SHC)', color: '#F2495C' },
+    'hdm:HomeMaticIP:3014F711A000005BB85F9F08': { canonicalName: 'E2 Esseck (SHC)', color: '#B877D9' },
+    'hdm:HomeMaticIP:3014F711A000289BB85F32B0': { canonicalName: 'E2 Raumthermostat (SHC)', color: '#3274D9' },
+    'hdm:HomeMaticIP:3014F711A000005D585C79B6': { canonicalName: 'E2 Umkleideraum (SHC)', color: '#FADE2A' },
+    'hdm:HomeMaticIP:3014F711A000005BB85F9E0D': { canonicalName: 'E2 Wohnzimmer (SHC)', color: '#5794F2' },
+    'zigbee2mqtt/0x00158d00091adbe3': { canonicalName: 'E3 Badezimmer (Aqara)', color: '#C0D8FF' },
+    'zigbee2mqtt/0x00158d00091c96be': { canonicalName: 'E2 Küche (Aqara)', color: '#9FDD12' },
+    'zigbee2mqtt/0x00158d00091adb08': { canonicalName: 'E3 Schlafzimmer Eltern (Aqara)', color: '#CA95E5' },
+    'zigbee2mqtt/0x00158d00091a463f': { canonicalName: 'E3 Schlafzimmer Samuel (Aqara)', color: '#EAB839' },
+    'zigbee2mqtt/0x00158d00091a459e': { canonicalName: 'E3 Schlafzimmer Vincent (Aqara)', color: '#37872D' },
+    'zigbee2mqtt/0x00158d00091a4176': { canonicalName: 'Tiefkeller (Aqara)', color: '#0BD7CD' },
   };
 
   const byId = new Map(climateSensors.map((s) => [s.deviceId, s]));
@@ -133,19 +133,23 @@ test('contacts has 9 entries with exact 6 legacyShutterContact=true and 3 false'
     .map((c) => c.canonicalName)
     .sort();
   assert.deepEqual(legacyNames, [
-    'Fenster Arbeitszimmer',
-    'Fenster Bad',
-    'Fenster EG Schlafzimmer',
-    'Fenster Esszimmer',
-    'Garagentor',
-    'Tür Hauseingang',
+    'E0 Haus-Foyer Haustür',
+    'E0 Wagenhalle Garagentor',
+    'E2 Arbeitszimmer Fenster',
+    'E2 Wohn-/Eßzimmer Fenster',
+    'E3 Badezimmer Fenster',
+    'E3 Schlafzimmer Eltern Fenster',
   ]);
 
   const newNames = contacts
     .filter((c) => c.legacyShutterContact === false)
     .map((c) => c.canonicalName)
     .sort();
-  assert.deepEqual(newNames, ['Fenster Samuel', 'Fenster Vincent', 'Werkstattfenster']);
+  assert.deepEqual(newNames, [
+    'E3 Schlafzimmer Samuel Fenster',
+    'E3 Schlafzimmer Vincent Fenster',
+    'Tiefkeller Werkstattfenster',
+  ]);
 });
 
 test('smartPlugs has 4 entries, canonical Springer name, and exact applianceConfig', () => {
@@ -231,15 +235,15 @@ test('matrixRooms has 11 rooms in exact floor order and valid sensor/control map
   const expectedOrder = [
     'E3 Badezimmer',
     'E3 Ankleidezimmer',
+    'E3 Lea Arbeitszimmer',
+    'E3 Schlafzimmer Eltern',
+    'E3 Schlafzimmer Samuel',
+    'E3 Schlafzimmer Vincent',
     'E2 Wohn-/Eßzimmer',
     'E2 Arbeitszimmer',
     'E2 Umkleideraum',
     'E2 Küche',
-    'E1 Schlafzimmer Eltern',
-    'Lea Arbeitszimmer',
-    'Samuel',
-    'Vincent',
-    'Keller / Tiefkeller',
+    'Tiefkeller',
   ];
 
   assert.deepEqual(
@@ -273,17 +277,17 @@ test('matrixRooms has 11 rooms in exact floor order and valid sensor/control map
       shcId: 'hdm:HomeMaticIP:3014F711A000005D58597571',
     },
     {
-      room: 'E1 Schlafzimmer Eltern',
+      room: 'E3 Schlafzimmer Eltern',
       aqaraId: 'zigbee2mqtt/0x00158d00091adb08',
       shcId: 'hdm:HomeMaticIP:3014F711A000005D5859748B',
     },
     {
-      room: 'Samuel',
+      room: 'E3 Schlafzimmer Samuel',
       aqaraId: 'zigbee2mqtt/0x00158d00091a463f',
       shcId: 'hdm:HomeMaticIP:3014F711A000005398584BCF',
     },
     {
-      room: 'Vincent',
+      room: 'E3 Schlafzimmer Vincent',
       aqaraId: 'zigbee2mqtt/0x00158d00091a459e',
       shcId: 'hdm:HomeMaticIP:3014F711A000005398584A0F',
     },
