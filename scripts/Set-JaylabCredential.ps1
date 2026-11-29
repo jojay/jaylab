@@ -14,8 +14,8 @@ if (-not $IsWindows) { throw 'Dieses Werkzeug benötigt Windows-DPAPI.' }
 if ($PasswordOnly -and $UserName) { throw '-PasswordOnly ohne -UserName verwenden.' }
 $root = Split-Path -Parent $PSScriptRoot
 $inventory = Get-Content -Raw -LiteralPath (Join-Path $root 'inventory/infrastruktur.json') | ConvertFrom-Json
-# Bereits inventarisierte Anwendungsdienste haben eigene Zugänge neben dem Host.
-$serviceIds = @('nodered', 'mqtt', 'influxdb', 'grafana')
+# Anwendungsdienste haben eigene Zugänge neben den inventarisierten Geräten.
+$serviceIds = @('nodered', 'mqtt', 'influxdb', 'grafana', 'synstation')
 if ($DeviceId -notin @($inventory.devices.id) -and $DeviceId -notin $serviceIds) {
     throw "Unbekanntes Gerät oder unbekannter Dienst: $DeviceId"
 }

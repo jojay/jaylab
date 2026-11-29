@@ -392,3 +392,27 @@ ssh -o UserKnownHostsFile=/mnt/c/Users/ajjay/Documents/GitHub/jaylab/.local/acce
 ssh -o UserKnownHostsFile=/mnt/c/Users/ajjay/Documents/GitHub/jaylab/.local/access/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes root@192.168.10.18 \
   "journalctl -u caddy-pilot -n 40 --no-pager"
 ```
+
+## Zuordnung zum lokalen Konto am 29. November 2026
+
+Auf Betreiberauftrag und nach Bestätigung wurde die OIDC-Zuordnung für das
+bestehende lokale DSM-Konto `jay` umgestellt. Live-Bestand: DS116 mit DSM
+7.2.2-72806 Update 11. Die frische lokale Kennwortanmeldung als `jay` und der
+SSH-Zugang als `jay` waren vor der Änderung erfolgreich.
+
+DSM: OIDC-Kontotyp `Domain/LDAP/local`, Username Claim `preferred_username`;
+die übrigen OIDC-Daten blieben bestehen. Authentik: Provider 4 nutzt statt
+`jaylab-synology-ldap-profile` das Standard-Profil-Mapping
+`88f8086d-4df8-4751-9960-c08c57b06c33`. Die Vorschau für Benutzer 5 liefert
+`preferred_username: jay`. Die Gruppe `jaylab-synology-users` enthält nur
+Benutzer 5. Die LDAP-Anbindung wurde nicht entfernt.
+
+Vorherige Authentik-Sicherung: VM 132,
+`/opt/jaylab-authentik/backups/native-20261129T131313Z.dump`, geschützter
+Zugriff. Rückweg: auf Provider 4 das Standard-Profil-Mapping wieder durch
+`8ada25a4-08bc-4339-8c23-d8fd0842063a` ersetzen und in DSM den Kontotyp
+`Domain/LDAP` wählen; lokale Kennwortanmeldung als Verwaltungsweg verwenden.
+
+Die frische SSO-Prüfung erreichte den Authentik-Anmeldedialog. Das Popup lag
+außerhalb des steuerbaren Bildschirmbereichs; eine vollständige Anmeldung und
+die tatsächliche Zuordnung zum lokalen Konto sind daher noch nicht bestätigt.

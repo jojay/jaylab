@@ -349,3 +349,38 @@ Rechte `App=2` und `BoxAdmin=2` gelesen, beide Testsitzungen erfolgreich
 abgemeldet. OG hatte zunächst abgewiesen; erst nach erneuter lokaler Ablage
 des Gerätekennworts durch den Betreiber wurde genau ein weiterer Versuch
 ausgeführt, der erfolgreich war.
+
+## Synstation: SSH-Zugang für Agenten (29. November 2026)
+
+Die Synology DS116 (`192.168.50.1`) ist über das lokale WSL-Profil
+`jaylab-synstation` erreichbar. Der Betreiber ergänzte in der bereits
+angemeldeten Sitzung des lokalen Kontos `jay` den vorhandenen öffentlichen
+WSL-Schlüssel in `~jay/.ssh/authorized_keys`. Die Zeile `jaylab-agent` ist auf
+Quelle `192.168.10.241` begrenzt und verbietet Agent- und X11-Weiterleitung.
+Der private Schlüssel blieb an seinem bisherigen Ort. Das Konto gehört zur
+Gruppe `administrators`; der Zugang ist daher nicht als rein lesend anzusehen.
+Der jeweilige Auftrag bestimmt den zulässigen Umfang.
+
+Der Betreiber las den ED25519-Hostschlüssel direkt auf der Synstation aus:
+`SHA256:flfZ16IEMNo3veihNnnB8mHRPhtSVyFQXNdrHDAQRrE`. Er stimmt mit dem
+vorhandenen WSL-Eintrag überein und ist in `.local/access/known_hosts` für
+`192.168.50.1` hinterlegt. Das Profil erzwingt Hostschlüsselprüfung und
+nichtinteraktive Schlüsselanmeldung. Der DSM-Zugang blieb als Rückweg erhalten;
+an SSH-Dienst, Firewall und Netz wurde nichts geändert.
+
+```powershell
+wsl.exe --exec ssh -F /mnt/c/Users/ajjay/Documents/GitHub/jaylab/.local/access/ssh_config_wsl jaylab-synstation hostname
+```
+
+Abnahme: Verbindung über das Profil, `hostname` und `id` erfolgreich; ohne
+Schlüssel wurde die Anmeldung abgewiesen. `.ssh` hat Modus 700,
+`authorized_keys` Modus 600. IPv6-Zugang und Isolation anderer Quellen wurden
+nicht geprüft; die Quellbindung betrifft diese Schlüsselzeile, nicht den
+SSH-Dienst insgesamt.
+
+Rücknahme: Über die weiterhin vorhandene DSM- oder Betreiber-SSH-Verwaltung
+nur die Zeile mit Kommentar `jaylab-agent` und dem zugehörigen öffentlichen
+Schlüssel aus `/volume1/homes/jay/.ssh/authorized_keys` entfernen; andere
+Schlüssel erhalten. Anschließend die Ablehnung des Agentenschlüssels prüfen.
+Lokal den Block `Host jaylab-synstation` und den zugehörigen Eintrag für
+`192.168.50.1` aus den beiden Dateien unter `.local/access/` entfernen.
