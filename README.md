@@ -13,13 +13,14 @@ Die Segmentierung soll mit getrennten physischen Ethernet-Pfaden ohne VLANs erfo
 | [Architektur](docs/ARCHITEKTUR.md) | Betreiberangaben, Dateibestand, Grenzen und offene Fragen |
 | [Internet, Domain und Tunnel](docs/INTERNET-DOMAIN-TUNNEL.md) | Feste Vodafone-Adressen, IPv6-/59, jaylab.org und Prüfplanung für cloudflared |
 | [Inventar](inventory/infrastruktur.json) | Maschinenlesbare Geräte, Segmente und sechs noch zuzuordnende Ports |
+| [Raspberry Pi pi-monitor](docs/RASPBERRY-PI-MONITOR.md) | Live-Bestand, Icinga-Empfehlung und Vorschlag für die Monitorzone |
 | [Ziele](docs/ZIELE.md) | Prioritäten, Abhängigkeiten und überprüfbare Abschlußkriterien |
 | [Erster Überarbeitungsschritt](docs/ERSTER-UEBERARBEITUNGSSCHRITT.md) | Live belegter Handlungsbedarf und U01: Verwaltung gegenüber IoT und Gästen schützen |
 | [IPv6-Korrektur](docs/IPV6-AMAZON-MUSIC.md) | Behobene Router-/DNS-Ankündigungen, bestätigte Amazon-/Netflix-Funktion und verbleibende IPv6-Arbeit |
 | [Befunde](docs/BEFUNDE.md) | Erste Risiken aus den Dateien; noch kein vollständiges Live-Audit |
 | [Netzfreigaben](docs/NETZFREIGABEN.md) | Entwurf der Verkehrsregeln und ihrer Abnahme |
 | [Betrieb](docs/BETRIEB.md) | Bestandsaufnahme, Deployment und Wiederherstellung |
-| [Zugangsbericht](INFRASTRUKTUR-ZUGAENGE.md) | Messungen vom 31. Oktober und 1. November 2026 |
+| [Zugangsbericht](INFRASTRUKTUR-ZUGAENGE.md) | Messungen vom 31. Oktober, 1. und 29. November 2026 |
 | [Zugangseinrichtung](docs/ZUGANGSEINRICHTUNG.md) | Geprüfte Verwaltungszugänge zu allen 13 inventarisierten Komponenten |
 | [Automatisierungszugänge](docs/AUTOMATISIERUNG-ZUGAENGE.md) | Node-RED, MQTT, InfluxDB und geprüfter Bosch-SHC-API-Zugang |
 | [Zigbee2MQTT und Funkempfang](docs/ZIGBEE2MQTT-ZUGANG-UND-EMPFANG.md) | Wiederhergestellter MQTT-Zugang, Frontend, Gerätebestand und begrenzter Live-Empfangstest |

@@ -1,8 +1,9 @@
 # Entwurf der Netzfreigaben
 
-Stand: 1. November 2026. Diese Matrix ist eine Zielrichtung zur Überarbeitung,
-keine Beschreibung der aktuell wirksamen Regeln und keine Deployment-Freigabe.
-Vor Implementierung echte Quellgeräte, Ziele, Ports und Abhängigkeiten aufnehmen.
+Stand: 1. November 2026, ergänzt um den Pi-Monitor-Entwurf vom 29. November.
+Diese Matrix ist eine Zielrichtung zur Überarbeitung, keine Beschreibung der
+aktuell wirksamen Regeln und keine Deployment-Freigabe. Vor Implementierung
+echte Quellgeräte, Ziele, Ports und Abhängigkeiten aufnehmen.
 
 | Quelle | Ziel | Vorgesehener Umfang | Abnahme |
 | --- | --- | --- | --- |
@@ -13,6 +14,9 @@ Vor Implementierung echte Quellgeräte, Ziele, Ports und Abhängigkeiten aufnehm
 | Familie | Drucker / benötigte Medien- und IoT-Dienste | Konkrete Geräte und Dienste; Discovery gesondert begründen | Nutzfunktion funktioniert, benachbarte Dienste bleiben gesperrt |
 | Bestimmter Anwendungsdienst | Synstation / Datendienst | Nur benötigtes Ziel und Protokoll; z. B. tatsächlichen Paperless-SMB-Pfad prüfen | Anwendung funktioniert; anderes IoT-Gerät erreicht Datenfreigabe nicht |
 | Gäste | Internet und erforderliche Netzdienste | Kein Zugriff auf interne Geräte oder Verwaltungsoberflächen | Internet funktioniert; interne Ziele über IPv4 und IPv6 gesperrt |
+| Benannte Icinga-Agenten | pi-monitor in eigener Monitorzone | TCP 5665/TLS nur in der festgelegten Agent-zu-Master-Richtung und nur von eingetragenen Agenten | Agentenidentität wird geprüft; andere Quellen erreichen die API nicht |
+| pi-monitor in eigener Monitorzone | Benannte Prüfziele in anderen Zonen | Nur je Ziel benötigte Prüfprotokolle und -ports, z. B. ICMP, HTTPS oder SNMPv3; keine pauschale Zonenerlaubnis | Jede Ausnahme ist adress- und portgenau; erlaubte und verbotene Verbindungen sind über IPv4 und IPv6 geprüft |
+| Bestimmte Verwaltungsgeräte | pi-monitor | SSH TCP 22 zur Administration | Kein SSH-Zugriff aus Gäste-, IoT- oder Internetpfaden |
 | Nachgewiesener cloudflared-Connector | Cloudflare-Tunnelendpunkte | Ausgehend benötigter Tunneltransport, DNS und belegte Betriebsabhängigkeiten; Protokoll und aktuelle Ziele vor Rollout bestimmen | Tunnel und Wiederverbindung funktionieren; kein pauschaler Internetzugriff daraus abgeleitet |
 | Nachgewiesener cloudflared-Connector | Internes Ziel von dfderp.jaylab.org | Nur ermittelter Dienst mit konkreter Adresse und Port; Ziel noch offen | Anwendung funktioniert; andere Dienste und Verwaltungsziele bleiben gesperrt |
 | Internet | Interne Netze | Keine neuen eingehenden Verbindungen ohne einzeln beauftragten Dienst | Externe Gegenprüfung; Fritzbox-Freigaben, IPv6 und Tunnel berücksichtigen |
@@ -29,6 +33,21 @@ sowie direkter Zugriff auf das Ziel sind gesondert zu prüfen. Der feste
 Dual-Stack-Anschluß mit `2a02:908:c250:9d00::/59` verlangt auch Regeln für globale
 IPv6-Adressen; NAT oder ULA ersetzen keine Filterprüfung. Belege und technische
 Referenzen stehen unter [Internet, Domain und Tunnel](INTERNET-DOMAIN-TUNNEL.md).
+
+## Icinga-Monitor: Platzierung noch nicht aktiviert
+
+Ziel ist eine eigene, physisch getrennte Monitorzone ohne VLANs. Der Raspberry
+Pi soll weder im Gäste- noch im IoT- oder Verwaltungsnetz als vertrauenswürdiger
+Mehrzonen-Host arbeiten. Für den Iststand und die Gründe siehe
+[Raspberry Pi pi-monitor](RASPBERRY-PI-MONITOR.md). Die sechs physischen Ports
+sind den Bridges zugeordnet, aber Switch-Gegenports, Kabelwege und Zonen noch
+nicht vollständig belegt; ein freier Port ist nicht belegt.
+Bis ein tatsächlich getrennter Pfad nachgewiesen ist, keine breite
+Icinga-Freigabe anlegen und keine gemeinsame Bridge oder VLAN-Lösung unterstellen.
+
+Die Tabelle beschreibt einen Entwurf, keine wirksamen Regeln. Agent-API,
+aktive Prüfungen, DNS, Zeit und Benachrichtigungen sind für die gewählte
+Icinga-Betriebsart je Quelle und Ziel zu konkretisieren.
 
 ## Nachweis physischer Isolation
 

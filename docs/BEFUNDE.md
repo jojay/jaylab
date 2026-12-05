@@ -1,10 +1,11 @@
 # Erste Befunde aus dem Dateibestand
 
-Stand: 1. November 2026. Dies ist eine erste Durchsicht, kein vollständiges
+Stand: 29. November 2026. Dies ist eine erste Durchsicht, kein vollständiges
 Live-Sicherheitsaudit. Die folgenden Punkte sind im Repository sichtbar;
 ob sie produktiv wirksam sind, muß anhand der laufenden Konfiguration geprüft werden.
-Die ergänzten Live-Befunde B13–B17 stammen aus der lesenden Aufnahme vom
-1. November 2026; deren Umfang und Grenzen stehen im
+Die Live-Befunde B13–B17 stammen aus der lesenden Aufnahme vom 1. November,
+B18–B19 aus der Aufnahme von `pi-monitor` am 29. November 2026. Umfang und
+Grenzen der früheren Aufnahme stehen im
 [ersten Überarbeitungsschritt](ERSTER-UEBERARBEITUNGSSCHRITT.md).
 
 | ID | Gewicht | Fundstelle | Befund und nächste Prüfung |
@@ -26,6 +27,8 @@ Die ergänzten Live-Befunde B13–B17 stammen aus der lesenden Aufnahme vom
 | B15 | hoch, live belegt | proxmox2, Bridge-Lerntabellen | Dieselbe fremde Router-MAC über alle sechs physischen NICs gelernt. Externe Switch-/Mesh-Pfade und mögliche Schleifen prüfen; sechs Host-Bridges beweisen keine sechs getrennten Broadcast-Domänen. |
 | B16 | hoch, live belegt | CT 101, Netzraumfilter und Listener | Keine nftables-/Legacy-Filter; SSH auf allen IPv4-/IPv6-Adressen, DNS auch auf globalen IPv6-Adressen. Verwaltung am direkt mehrfach angebundenen DNS-LXC schützen; Internet-Erreichbarkeit/Rekursion noch nicht geprüft. |
 | B17 | hoch, live belegt | proxmox2, Adressen und Routen | Admin-Adressen auf allen sechs Bridges; Default-Route über vmbr1 zum Firewall-Adminziel auf vmbr0. Proxmox-Hostfilter aktiv. Vor Bereinigung Clusterabhängigkeiten und Verwaltungsrückwege nachweisen. |
+| B18 | hoch, live belegt | pi-monitor, `eth0`, IPv6-Routen ([Aufnahme](RASPBERRY-PI-MONITOR.md)) | IPv4 `192.168.60.165` liegt nach dem Dateibestand im Gäste-Subnetz. Live wurden globale IPv6-Routen und eine Route für `fd38:21a1:1b97:10::/64` (Admin-Präfix) per RA beobachtet; die zugehörige Adresse erschien nur in einer Momentaufnahme. Mehrere IPv6-RDNSS-Adressen sind eingetragen. RA-Quellen und Layer-2-Zuordnung ermitteln; IPv4-Subnetz allein belegt keine Gäste-Isolation. |
+| B19 | hoch, live belegt | pi-monitor, SSH und lokaler Filter ([Aufnahme](RASPBERRY-PI-MONITOR.md)) | SSH lauscht auf IPv4 und IPv6; eine globale IPv6-Adresse ist vorhanden. `PasswordAuthentication no`, `PubkeyAuthentication yes`; lokales nftables ist inaktiv und der Regelsatz leer. Der Betreiber meldet noch keine einschränkenden zentralen nftables-Regeln. Externe Erreichbarkeit wurde nicht geprüft; SSH vor einer Zonenaktivierung auf Verwaltungsquellen begrenzen und IPv4/IPv6 getrennt abnehmen. |
 
 Die Durchsicht ändert keine dieser Konfigurationen. Bei weiteren Arbeiten
 Beobachtung, Auswirkung, Gegenprüfung und Behebung getrennt dokumentieren.

@@ -1,8 +1,17 @@
 # Prüfung der Infrastrukturzugänge
 
-Aktueller Einrichtungsstand vom 1. November 2026:
+Verwaltungszugänge, Stand 1. November 2026:
 [Verwaltungszugänge](docs/ZUGANGSEINRICHTUNG.md). Die folgenden Abschnitte
 bewahren die früheren Prüfungen; deren damalige Anmeldehindernisse sind teilweise behoben.
+
+## Nachprüfung pi-monitor am 29. November 2026
+
+SSH-Anmeldung als `jay` an `192.168.60.165` vom WSL-System mit
+`~/.ssh/id_ed25519` erfolgreich.
+`StrictHostKeyChecking=yes` bestätigte den bereits bekannten Hostschlüssel.
+Lesende Hardware-, Betriebssystem-, Dienst- und Netzabfragen waren möglich;
+es wurden keine Konfigurationen geändert. Die Ergebnisse und Grenzen stehen
+in der [Bestandsaufnahme des Raspberry Pi](docs/RASPBERRY-PI-MONITOR.md).
 
 ## Nachprüfung der Cisco-Kommandozeilenzugänge am 1. November 2026
 

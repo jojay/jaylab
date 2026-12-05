@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "updatedOn": "2026-11-01",
+  "updatedOn": "2026-11-29",
   "intent": {
     "segmentation": "physisch-ohne-vlans",
     "routerHost": "proxmox2",
     "physicalPortCount": 6,
     "source": "Betreiberangabe vom 1. November 2026"
   },
-  "evidencePolicy": "Adressen und Ports sind Prüfziele aus dem Dateibestand; sie bestätigen weder laufende Rollen noch Anmeldung. Live-Belege stehen im Zugangsbericht.",
+  "evidencePolicy": "Adressen und Ports sind Prüfziele aus dem Dateibestand; sie bestätigen weder laufende Rollen noch Anmeldung. Live-Belege stehen im Zugangsbericht und in gerätespezifischen Aufnahmeberichten.",
   "internetAccess": {
     "provider": "Vodafone",
     "medium": "cable",
@@ -404,6 +404,29 @@
         "boxAdmin": "readwrite",
         "testSessionLoggedOut": true
       }
+    },
+    {
+      "id": "pi-monitor",
+      "role": "monitoring-kandidat",
+      "address": "192.168.60.165",
+      "ports": [
+        22
+      ],
+      "model": "Raspberry Pi Model B Rev 2",
+      "osVersion": "Raspbian GNU/Linux 13 (trixie), armhf; Linux 6.18.50+rpt1",
+      "addressSource": "SSH/ip addr und DHCP-Lease-Snapshot vom 29. November 2026: dynamische IPv4 192.168.60.165 auf eth0, MAC b8:27:eb:37:30:67; keine Reservierung belegt",
+      "roleSource": "Betreiber erwägt Icinga; live geprüft am 29. November 2026, noch nicht installiert",
+      "sshUser": "jay",
+      "placement": null,
+      "access": {
+        "status": "ssh-live-geprueft",
+        "method": "ssh-wsl-ed25519",
+        "checkedOn": "2026-11-29",
+        "keyLocation": "WSL ~/.ssh/id_ed25519",
+        "hostKeySource": "WSL known_hosts; StrictHostKeyChecking=yes erfolgreich"
+      },
+      "modelSource": "Liveausgabe von /proc/device-tree/model am 29. November 2026",
+      "documentation": "docs/RASPBERRY-PI-MONITOR.md"
     }
   ],
   "segments": [
@@ -564,6 +587,10 @@
     "Welchen Teil von 2a02:908:c250:9d00::/59 verwendet die Fritzbox selbst und welchen delegiert oder routet sie zu proxmox2?",
     "Welche globalen IPv6-Adressen, RA-Absender, Rückrouten und Filter sind je Zone tatsächlich aktiv?",
     "Welche autoritative DNS-Verwaltung und welche internen Antworten gelten für jaylab.org?",
-    "Welcher cloudflared-Connector, welches interne Ziel und welcher Zugangsschutz gehören zu dfderp.jaylab.org?"
+    "Welcher cloudflared-Connector, welches interne Ziel und welcher Zugangsschutz gehören zu dfderp.jaylab.org?",
+    "Welche physische Verbindung und Zone versorgen pi-monitor? Die IPv4 liegt im Gäste-Subnetz; IPv6-Routen und RDNSS zeigen zusätzliche, nicht zugeordnete Ankündigungen.",
+    "Welcher physische Port kann nach belegter Portzuordnung eine eigene Monitorzone tragen? Ein freier Port ist nicht nachgewiesen.",
+    "Ist der ältere DHCP-Eintrag icinga mit anderer MAC im IoT-Segment noch einem Gerät zugeordnet?",
+    "Welche Icinga-Ziele, Prüfungen, Aufbewahrungsdauer und Benachrichtigungswege sind erforderlich?"
   ]
 }
